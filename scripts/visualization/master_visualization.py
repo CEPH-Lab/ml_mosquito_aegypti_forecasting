@@ -25,22 +25,19 @@ sys.path.append(BASE_DIR)
 MASTER_FILE = os.path.join(BASE_DIR, 'data', 'processed', 'all_models_master.csv')
 BASE_OUTPUT = os.path.join(BASE_DIR, 'visualization',)
 
-ACTIVE_MODELS = ['seasonal_n1', 'seasonal_n2', 'seasonal_n3', 'seasonal_n4', 'sarimax', 'ucm', 'equal_ensemble', 'weighted_ensemble']
+ACTIVE_MODELS = ['sdm', 'sarimax', 'ucm', 'ensemble']
 
 # Colors for the models
 COLORS = {
-    'seasonal_n1': '#8c96c6',
-    'seasonal_n2': '#8c6bb1',
-    'seasonal_n3': '#88419d',
-    'seasonal_n4': '#6e016b',
-    'sarimax': '#7bccc4',
-    'ucm': '#4eb3d3',
-    'weighted_ensemble': '#08589e',
-    'naive': '#d7301f',
-    'seasonal_naive': '#fc8d59',
+    'sdm': '#f768a1',
+    'naive':       '#d7301f',
+    'sarimax':       '#8c6bb1',
+    'ucm':         '#4eb3d3',
+    'ensemble':    '#08589e',
 }
 
-CUSTOM_MODEL_ORDER = ['seasonal_n1', 'seasonal_n2', 'seasonal_n3', 'seasonal_n4', 'sarimax', 'ucm', 'equal_ensemble', 'weighted_ensemble']
+
+CUSTOM_MODEL_ORDER = ['sdm', 'sarimax', 'ucm', 'ensemble']
 
 _LOC_FOLDER_MAP = {'miami': 'Miami', 'maricopa': 'Maricopa', 'la': 'LA', 'keywest': 'KeyWest'}
 
@@ -100,7 +97,7 @@ def plot_rel_naive_wis_heatmap(df, species_target, save_dir):
     sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
     fig.colorbar(sm, cax=cbar_ax, orientation='horizontal', label='rWIS')
 
-    save_path = os.path.join(save_dir, f"rel_naive_wis_horizon_{species_target}.pdf")
+    save_path = os.path.join(save_dir, f"rel_naive_wis_horizon_{species_target}.png")
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
     plt.close()
 
@@ -243,7 +240,7 @@ def plot_rel_naive_wis_per_week(df, species_target, save_dir):
     fig.colorbar(sm, cax=cbar_ax, orientation='horizontal', label='rWIS (Blue < 1 is Better)')
 
     os.makedirs(save_dir, exist_ok=True)
-    save_path = os.path.join(save_dir, f"rel_naive_WIS_Per_Week_{species_target}.pdf")
+    save_path = os.path.join(save_dir, f"rel_naive_WIS_Per_Week_{species_target}.png")
     plt.savefig(save_path, bbox_inches='tight', dpi=300)
     plt.close()
 

@@ -39,7 +39,7 @@ agg = agg.merge(naive_wis, on = ['location', 'forecast_horizon'], how = 'left')
 agg['rWIS'] = agg['WIS'] / agg['naive_WIS']
 
 # Setting model order
-model_order = ['NAIVE', 'Seasonal_Naive', 'SEASONAL_n1', 'SEASONAL_n2', 'SEASONAL_n3', 'SEASONAL_n4', 'SARIMAX', 'UCM', 'EQUAL_ENSEMBLE', 'WEIGHTED_ENSEMBLE']
+model_order = ['NAIVE', 'Seasonal_Naive', 'SDM', 'SARIMAX', 'UCM', 'ENSEMBLE']
 
 # Building tables
 for loc in locations:

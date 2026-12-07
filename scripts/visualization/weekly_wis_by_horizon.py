@@ -25,8 +25,7 @@ MASTER_FILE = os.path.join(BASE_DIR, 'data', 'processed', 'all_models_master.csv
 BASE_OUTPUT = os.path.join(BASE_DIR, 'visualization')
 
 ACTIVE_MODELS = [
-    'seasonal_n1', 'seasonal_n2', 'seasonal_n3', 'seasonal_n4',
-    'sarimax', 'ucm', 'equal_ensemble', 'weighted_ensemble'
+    'sdm', 'sarimax', 'ucm', 'ensemble'
 ]
 CUSTOM_MODEL_ORDER = ACTIVE_MODELS.copy()
 LOCATIONS = ['miami', 'maricopa', 'la', 'keywest']
@@ -147,7 +146,9 @@ def plot_weekly_rwis_by_horizon(df, baseline_model, species_target, save_dir):
         cbar_ax = fig.add_axes([0.35, 0.94, 0.3, 0.012])
         norm = plt.Normalize(vmin=0.6, vmax=1.4)
         sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
-        fig.colorbar(sm, cax=cbar_ax, orientation='horizontal', label=f'rWIS vs. {baseline_label} (Blue < 1 is Better)')
+        cbar = fig.colorbar(sm, cax=cbar_ax, orientation='horizontal')
+        cbar.set_label(f'rWIS vs. {baseline_label} (Blue < 1 is Better)', labelpad=6)
+        cbar.ax.xaxis.set_label_position('top')
 
         save_path = os.path.join(save_dir, f"{loc}_{species_target}_rel_{baseline_model}_weekly_by_horizon.pdf")
         plt.savefig(save_path, bbox_inches='tight', dpi=300)

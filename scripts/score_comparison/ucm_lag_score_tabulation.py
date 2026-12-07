@@ -5,8 +5,8 @@ import pandas as pd
 
 # --- PATH SETUP ---
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROCESSED_DIR = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "..", "data", "processed"))
 LAG_DIR = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "..", "data", "processed", "ucm_lags"))
-MASTER_CSV = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "..", "data", "processed", "all_models_master.csv"))
 OUTPUT_DIR = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "..", "data", "scores", "ucm_lags"))
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -32,13 +32,29 @@ agg = (
 agg['cov_95'] = agg['cov_95'] * 100
 
 # 3. Calculate rWIS against NAIVE from all_models_master.csv (for consistency with main tables)
-if os.path.exists(MASTER_CSV):
-    master_df = pd.read_csv(MASTER_CSV, usecols=['model', 'location', 'species', 'forecast_horizon', 'WIS'])
-    master_df['location'] = master_df['location'].str.strip().str.lower()
-    naive_df = master_df[
-        (master_df['model'] == 'NAIVE') &
-        (master_df['species'].str.lower() == 'aegypti') &
-        (master_df['location'].isin(locations))
+naive_files = [
+    os.path.join(PROCESSED_DIR, f"naive_{loc}_aegypti_forecast_scored.csv")
+    for loc in locations
+]
+existing_naive_files = [f for f in naive_files if os.path.exists(f)]
+missing_naive_files = [os.path.basename(f) for f in naive_files if not os.path.exists(f)]
+
+if missing_naive_files:
+    print(f"Warning: Missing NAIVE file(s): {missing_naive_files}")
+
+if existing_naive_files:
+    naive_df = pd.concat(
+        [
+            pd.read_csv(f, usecols=['location', 'species', 'forecast_horizon', 'WIS'])
+            for f in existing_naive_files
+        ],
+        ignore_index=True,
+    )
+    naive_df['location'] = naive_df['location'].astype(str).str.strip().str.lower()
+    naive_df['species'] = naive_df['species'].astype(str).str.strip().str.lower()
+    naive_df = naive_df[
+        (naive_df['species'] == 'aegypti') &
+        (naive_df['location'].isin(locations))
     ]
     naive_wis = (
         naive_df.groupby(['location', 'forecast_horizon'])['WIS']
@@ -49,9 +65,9 @@ if os.path.exists(MASTER_CSV):
     agg = agg.merge(naive_wis, on=['location', 'forecast_horizon'], how='left')
     agg['rWIS'] = agg['WIS'] / agg['naive_WIS']
 else:
-    print("Warning: all_models_master.csv not found. Calculating rWIS relative to UCM_T0_P0 instead.")
+    print("Warning: No NAIVE files found in data/processed/. Calculating rWIS relative to SARIMAX_T0_P0 instead.")
     base_wis = (
-        agg[agg['model'] == 'UCM_T0_P0'][['location', 'forecast_horizon', 'WIS']]
+        agg[agg['model'] == 'SARIMAX_T0_P0'][['location', 'forecast_horizon', 'WIS']]
         .rename(columns={'WIS': 'base_WIS'})
     )
     agg = agg.merge(base_wis, on=['location', 'forecast_horizon'], how='left')
