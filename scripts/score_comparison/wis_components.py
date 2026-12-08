@@ -80,9 +80,7 @@ agg = (
 )
 
 model_order = [
-    "NAIVE", "Seasonal_Naive",
-    "SDM1", "SDM2", "SDM3", "SDM4",
-    "SARIMAX", "UCM", "ENSEMBLE"
+    "NAIVE", "SDM", "SARIMAX", "UCM", "ENSEMBLE"
 ]
 
 # --- BUILD TABLES ---

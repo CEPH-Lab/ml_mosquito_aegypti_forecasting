@@ -6,6 +6,7 @@ import scipy.stats as stats
 import statsmodels.api as sm
 from statsmodels.tsa.seasonal import seasonal_decompose
 import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
 
 # ============================================
 # PATH SETUP
@@ -113,41 +114,54 @@ for location, config in LOCATION_CONFIG.items():
         print(f"Max Error:           {residuals.max():.4f}")
 
         # 4. Create 2x2 diagnostic plots
+        # Reindex to continuous weekly dates ONLY for the time-series plot so winter gaps break cleanly
+        full_plot_idx = pd.date_range(start=residuals.index.min(), end=residuals.index.max(), freq="W-SUN")
+        residuals_plot = residuals.reindex(full_plot_idx)
+
+        # Strip pandas types completely before plotting
+        x_dates = residuals_plot.index.to_pydatetime()
+        y_plot = residuals_plot.to_numpy(dtype=float)
+        resid_vals = residuals.dropna().to_numpy(dtype=float)
+
         fig, axes = plt.subplots(2, 2, figsize=(14, 9))
 
-        # Plot 1: Mistakes Over Time
-        axes[0, 0].plot(residuals)
+        # Plot 1: Residuals Over Time
+        axes[0, 0].plot(x_dates, y_plot)
         axes[0, 0].axhline(0, color="black", linestyle="--", alpha=0.5)
-        axes[0, 0].set_title("1. Mistakes Over Time")
+        axes[0, 0].set_title("Residuals Over Time")
+        axes[0, 0].set_ylabel("Residual")
+        axes[0, 0].xaxis.set_major_locator(mdates.YearLocator())
+        axes[0, 0].xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
+        axes[0, 0].tick_params(axis="x", rotation=0)
 
-        # Plot 2: Histogram + KDE + Normal Bell Curve
-        axes[0, 1].hist(residuals, bins=30, density=True, alpha=0.6, color="skyblue", edgecolor="black")
+        # Plot 2: Histogram + Estimated Density
+        axes[0, 1].hist(resid_vals, bins=30, density=True, alpha=0.6, color="skyblue", edgecolor="black")
 
-        kde = sm.nonparametric.KDEUnivariate(residuals)
+        kde = sm.nonparametric.KDEUnivariate(resid_vals)
         kde.fit()
-        axes[0, 1].plot(kde.support, kde.density, color="red", label="Actual Shape")
+        axes[0, 1].plot(kde.support, kde.density, color="red", label="KDE")
 
-        x_vals = np.linspace(residuals.min(), residuals.max(), 100)
+        x_vals = np.linspace(resid_vals.min(), resid_vals.max(), 100)
         axes[0, 1].plot(
             x_vals,
-            stats.norm.pdf(x_vals, loc=residuals.mean(), scale=residuals.std()),
-            color="green", linestyle="--", label="Normal Bell Curve"
+            stats.norm.pdf(x_vals, loc=resid_vals.mean(), scale=resid_vals.std()),
+            color="green", linestyle="--", label="Normal"
         )
         axes[0, 1].legend()
-        axes[0, 1].set_title("2. Size of Mistakes")
+        axes[0, 1].set_title("Histogram plus Estimated Density")
 
-        # Plot 3: Normal Q-Q Plot
-        sm.qqplot(residuals, line="s", ax=axes[1, 0])
-        axes[1, 0].set_title("3. Normal Q-Q")
+        # Plot 3: Normal Q-Q
+        sm.qqplot(resid_vals, line="s", ax=axes[1, 0])
+        axes[1, 0].set_title("Normal Q-Q")
 
         # Plot 4: Correlogram (ACF)
-        max_lags = min(len(residuals) // 2 - 1, 10)
-        sm.graphics.tsa.plot_acf(residuals, ax=axes[1, 1], lags=max_lags)
-        axes[1, 1].set_title("4. Correlogram (Do past mistakes predict future ones?)")
+        max_lags = min(len(resid_vals) // 2 - 1, 10)
+        sm.graphics.tsa.plot_acf(resid_vals, ax=axes[1, 1], lags=max_lags)
+        axes[1, 1].set_title("Correlogram (ACF)")
 
         fig.suptitle(
-            f"Log-SDM (Classical Additive, s={s}) Error Distribution ({len(train_y_use)} weeks) - {location} {species}",
-            fontsize=16
+            f"Log-SDM (Classical Additive, s={s}) Residual Diagnostics ({len(train_y_use)} weeks) - {location} {species}",
+            fontsize=15
         )
 
         plt.tight_layout(rect=[0, 0.03, 1, 0.95])
