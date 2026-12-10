@@ -175,10 +175,10 @@ for location, config in LOCATION_CONFIG.items():
         sm.graphics.tsa.plot_acf(resid_vals, ax=axes[1, 1], lags=max_lags)
         axes[1, 1].set_title("Correlogram (ACF)")
 
-        fig.suptitle(
-            f"SARIMAX {ARIMA_ORDER}x{seasonal_order} Residual Diagnostics ({len(train_y_use)} weeks) - {location} {species}",
-            fontsize=15
-        )
+        # fig.suptitle(
+        #     f"SARIMAX {ARIMA_ORDER}x{seasonal_order} Residual Diagnostics ({len(train_y_use)} weeks) - {location} {species}",
+        #     fontsize=15
+        # )
 
         plt.tight_layout(rect=[0, 0.03, 1, 0.95])
 
